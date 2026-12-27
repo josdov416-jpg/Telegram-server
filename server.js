@@ -7,6 +7,14 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.get("/", (req, res) => {
+    res.send("Telegram server is running!");
+});
+
+app.get("/health", (req, res) => {
+    res.json({ status: "OK" });
+});
+
 app.post("/send", async (req, res) => {
     try {
         const { name, email, message } = req.body;
@@ -19,6 +27,12 @@ app.post("/send", async (req, res) => {
 
         const token = process.env.BOT_TOKEN;
         const chatId = process.env.CHAT_ID;
+
+        if (!token || !chatId) {
+            return res.status(500).json({
+                error: "BOT_TOKEN или CHAT_ID недостасува"
+            });
+        }
 
         const text =
             `Нова порака!\n\n` +
@@ -43,26 +57,25 @@ app.post("/send", async (req, res) => {
         const result = await response.json();
 
         if (!result.ok) {
+            console.error("Telegram error:", result);
             return res.status(500).json({
                 error: "Telegram грешка"
             });
         }
 
-        res.json({ success: true });
+        return res.json({ success: true });
 
     } catch (error) {
-        res.status(500).json({
+        console.error("Server error:", error);
+
+        return res.status(500).json({
             error: "Server error"
         });
     }
 });
 
-app.get("/", (req, res) => {
-    res.send("Telegram server is running!");
-});
-
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
     console.log("Server started on port " + PORT);
 });
